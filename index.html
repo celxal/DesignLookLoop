@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LookLoop – Outfit Swipe</title>
+  <style>
+    :root{
+      --bg:#0b0d12;
+      --card:#121625;
+      --stroke:rgba(255,255,255,.08);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.65);
+      --accent:#a78bfa;
+      --accent2:#ec4899;
+      --shadow: 0 20px 60px rgba(0,0,0,.55);
+      --radius: 26px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100svh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(900px 500px at 50% 0%, rgba(167,139,250,.22), transparent 60%),
+        radial-gradient(800px 400px at 20% 100%, rgba(236,72,153,.18), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      display:grid;
+      place-items:center;
+      padding:28px 14px;
+    }
+
+    .wrap{
+      width:min(980px, 100%);
+      display:grid;
+      gap:18px;
+      place-items:center;
+    }
+
+    header{
+      width:100%;
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:14px;
+      padding:0 6px;
+    }
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .brand h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.2px;
+    }
+    .brand p{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .pill{
+      border:1px solid var(--stroke);
+      padding:10px 12px;
+      border-radius:999px;
+      color:var(--muted);
+      font-size:12px;
+      backdrop-filter: blur(8px);
+      background: rgba(255,255,255,.03);
+      white-space:nowrap;
+    }
+
+    /* Tablet */
+    .tablet{
+      width:min(520px, 96vw);
+      aspect-ratio: 3 / 4;
+      border-radius: 42px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      position:relative;
+      padding:18px;
+    }
+    .tablet::before{
+      content:"";
+      position:absolute;
+      inset:10px;
+      border-radius: 34px;
+      border:1px solid rgba(255,255,255,.08);
+      pointer-events:none;
+    }
+
+    .screen{
+      height:100%;
+      border-radius: 30px;
+      background: radial-gradient(1200px 600px at 50% 0%, rgba(167,139,250,.18), transparent 60%), #0f1321;
+      border: 1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+    }
+
+    /* Top bar inside tablet */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 14px 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .topbar .title{
+      font-weight:650;
+      font-size:14px;
+      letter-spacing:.2px;
+    }
+    .dots{
+      display:flex;
+      gap:6px;
+    }
+    .dot{
+      width:7px;height:7px;border-radius:50%;
+      background: rgba(255,255,255,.22);
+    }
+    .dot.active{ background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+
+    /* Carousel */
+    .carousel{
+      flex:1;
+      position:relative;
+      overflow:hidden;
+      touch-action: pan-y;
+      user-select:none;
+    }
+    .track{
+      height:100%;
+      display:flex;
+      transition: transform 280ms ease;
+      will-change: transform;
+    }
+    .slide{
+      min-width:100%;
+      padding:16px;
+      display:grid;
+      place-items:center;
+    }
+
+    .card{
+      width:100%;
+      height:100%;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    .card .img{
+      flex:1;
+      background:
+        radial-gradient(700px 320px at 50% 0%, rgba(236,72,153,.22), transparent 55%),
+        radial-gradient(700px 320px at 0% 100%, rgba(167,139,250,.22), transparent 55%),
+        #121525;
+      display:grid;
+      place-items:center;
+      position:relative;
+    }
+    .placeholder{
+      width:min(82%, 320px);
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      border:1px dashed rgba(255,255,255,.22);
+      background: rgba(255,255,255,.03);
+      display:grid;
+      place-items:center;
+      padding:18px;
+      text-align:center;
+      color:rgba(255,255,255,.72);
+      font-size:13px;
+      line-height:1.35;
+    }
+
+    .card footer{
+      padding:12px 14px 14px 14px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .meta{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      min-width:0;
+    }
+    .meta strong{
+      font-size:14px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .meta span{
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .tag{
+      font-size:11px;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.03);
+      color:rgba(255,255,255,.78);
+      white-space:nowrap;
+    }
+
+    /* Bottom controls */
+    .bottombar{
+      padding:12px 14px 14px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.08);
+      backdrop-filter: blur(8px);
+    }
+    .navbtn{
+      width:42px;height:42px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+    }
+    .navbtn:active{ transform: scale(.98); }
+    .plus{
+      width:56px;height:56px;border-radius:18px;
+      border: none;
+      cursor:pointer;
+      color:white;
+      font-size:26px;
+      display:grid;
+      place-items:center;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 16px 40px rgba(167,139,250,.25);
+    }
+    .plus:active{ transform: scale(.98); }
+
+    /* Modal */
+    .modalBackdrop{
+      position:fixed;
+      inset:0;
+      display:none;
+      place-items:center;
+      background: rgba(0,0,0,.55);
+      padding:18px;
+    }
+    .modal{
+      width:min(420px, 100%);
+      border-radius: 20px;
+      background: rgba(18,22,37,.92);
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .modal h2{
+      margin:0 0 10px 0;
+      font-size:16px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      margin:10px 0;
+    }
+    label{ font-size:12px; color:var(--muted); }
+    input{
+      height:42px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:0 12px;
+      outline:none;
+    }
+    .modal .row{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      margin-top:12px;
+    }
+    .btn{
+      height:40px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:0 12px;
+      cursor:pointer;
+    }
+    .btn.primary{
+      border:none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+
+    /* helper */
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+      text-align:center;
+      padding:0 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>LookLoop</h1>
+        <p>Swipe durch Outfits – tippe auf <b>+</b> um ein neues Outfit anzulegen.</p>
+      </div>
+      <div class="pill" id="counterPill">Outfit 1 / 3</div>
+    </header>
+
+    <section class="tablet" aria-label="LookLoop Tablet">
+      <div class="screen">
+        <div class="topbar">
+          <div class="title">Deine Outfits</div>
+          <div class="dots" id="dots"></div>
+        </div>
+
+        <div class="carousel" id="carousel">
+          <div class="track" id="track"></div>
+        </div>
+
+        <div class="bottombar">
+          <button class="navbtn" id="prevBtn" aria-label="Vorheriges Outfit">‹</button>
+          <div class="hint">Swipe links/rechts</div>
+          <button class="plus" id="addBtn" aria-label="Neues Outfit erstellen">+</button>
+          <button class="navbtn" id="nextBtn" aria-label="Nächstes Outfit">›</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div class="modalBackdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Neues Outfit erstellen</h2>
+
+      <div class="field">
+        <label for="nameInput">Outfit-Name</label>
+        <input id="nameInput" placeholder="z.B. 'Business Chic'" />
+      </div>
+
+      <div class="field">
+        <label for="descInput">Kurzbeschreibung</label>
+        <input id="descInput" placeholder="z.B. 'Blazer + Jeans + Sneaker'" />
+      </div>
+
+      <div class="row">
+        <button class="btn" id="cancelBtn">Abbrechen</button>
+        <button class="btn primary" id="saveBtn">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data ---
+    const outfits = [
+      { name: "Clean Street", desc: "Hoodie • Cargo • Sneaker", tag: "Trend" },
+      { name: "Soft Elegant", desc: "Bluse • Rock • Boots", tag: "Alltag" },
+      { name: "Night Out", desc: "Top • Lederjacke • Heels", tag: "Party" }
+    ];
+
+    // --- Elements ---
+    const track = document.getElementById("track");
+    const dotsEl = document.getElementById("dots");
+    const counterPill = document.getElementById("counterPill");
+
+    const carousel = document.getElementById("carousel");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const addBtn = document.getElementById("addBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const nameInput = document.getElementById("nameInput");
+    const descInput = document.getElementById("descInput");
+
+    let index = 0;
+
+    // --- Render ---
+    function render() {
+      // slides
+      track.innerHTML = outfits.map((o, i) => `
+        <div class="slide">
+          <div class="card">
+            <div class="img">
+              <div class="placeholder">
+                <b>${escapeHtml(o.name)}</b><br><br>
+                Hier könnten Outfit-Bilder rein (z.B. Collage / Scan).<br>
+                <span style="opacity:.75">${escapeHtml(o.desc)}</span>
+              </div>
+            </div>
+            <footer>
+              <div class="meta">
+                <strong>${escapeHtml(o.name)}</strong>
+                <span>${escapeHtml(o.desc)}</span>
+              </div>
+              <div class="tag">${escapeHtml(o.tag || "Look")}</div>
+            </footer>
+          </div>
+        </div>
+      `).join("");
+
+      // dots
+      dotsEl.innerHTML = outfits.map((_, i) =>
+        `<div class="dot ${i === index ? "active" : ""}"></div>`
+      ).join("");
+
+      counterPill.textContent = `Outfit ${index + 1} / ${outfits.length}`;
+
+      goTo(index, false);
+    }
+
+    function goTo(i, animate = true) {
+      index = clamp(i, 0, outfits.length - 1);
+      track.style.transition = animate ? "transform 280ms ease" : "none";
+      track.style.transform = `translateX(${-index * 100}%)`;
+
+      // update dots + counter
+      [...dotsEl.children].forEach((d, di) => d.classList.toggle("active", di === index));
+      counterPill.textContent = `Outfit ${index + 1} / ${outfits.length}`;
+    }
+
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, (m)=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
+      }[m]));
+    }
+
+    // --- Buttons ---
+    prevBtn.addEventListener("click", () => goTo(index - 1));
+    nextBtn.addEventListener("click", () => goTo(index + 1));
+
+    // --- Swipe / Drag ---
+    let startX = 0;
+    let currentX = 0;
+    let dragging = false;
+
+    function pointerDown(x){
+      dragging = true;
+      startX = x;
+      currentX = x;
+      track.style.transition = "none";
+    }
+    function pointerMove(x){
+      if(!dragging) return;
+      currentX = x;
+      const delta = currentX - startX;
+      // convert pixels to % of carousel width
+      const w = carousel.clientWidth || 1;
+      const percent = (delta / w) * 100;
+      track.style.transform = `translateX(${(-index * 100) + percent}%)`;
+    }
+    function pointerUp(){
+      if(!dragging) return;
+      dragging = false;
+      const delta = currentX - startX;
+      const threshold = 60; // px
+      if(delta > threshold) goTo(index - 1);
+      else if(delta < -threshold) goTo(index + 1);
+      else goTo(index); // snap back
+    }
+
+    // Touch
+    carousel.addEventListener("touchstart", (e) => pointerDown(e.touches[0].clientX), {passive:true});
+    carousel.addEventListener("touchmove", (e) => pointerMove(e.touches[0].clientX), {passive:true});
+    carousel.addEventListener("touchend", pointerUp);
+
+    // Mouse
+    carousel.addEventListener("mousedown", (e) => { e.preventDefault(); pointerDown(e.clientX); });
+    window.addEventListener("mousemove", (e) => pointerMove(e.clientX));
+    window.addEventListener("mouseup", pointerUp);
+
+    // --- Modal (Add Outfit) ---
+    function openModal(){
+      modalBackdrop.style.display = "grid";
+      nameInput.value = "";
+      descInput.value = "";
+      setTimeout(()=>nameInput.focus(), 0);
+    }
+    function closeModal(){
+      modalBackdrop.style.display = "none";
+    }
+    addBtn.addEventListener("click", openModal);
+    cancelBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e)=>{
+      if(e.target === modalBackdrop) closeModal();
+    });
+
+    saveBtn.addEventListener("click", ()=>{
+      const name = nameInput.value.trim() || `Outfit ${outfits.length + 1}`;
+      const desc = descInput.value.trim() || "Neuer Look";
+      outfits.push({ name, desc, tag: "Neu" });
+      index = outfits.length - 1;
+      closeModal();
+      render();
+      goTo(index, true);
+    });
+
+    // ESC to close modal
+    window.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape" && modalBackdrop.style.display === "grid") closeModal();
+      // Arrow keys for navigation
+      if(e.key === "ArrowLeft") goTo(index - 1);
+      if(e.key === "ArrowRight") goTo(index + 1);
+    });
+
+    // init
+    render();
+  </script>
+</body>
+</html>
